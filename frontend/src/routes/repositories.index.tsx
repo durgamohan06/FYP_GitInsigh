@@ -1,3 +1,6 @@
+import { RepositoryForm } from "@/components/repository-form";
+import { loadSettings } from "@/lib/settings-service";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useState, useEffect } from "react";
 import { AppShell, PageHeader } from "@/components/app-shell";
@@ -48,6 +51,9 @@ function formatRelativeTime(dateString: string): string {
 }
 
 function Repositories() {
+  const [formRepo, setFormRepo] = useState<string | null>(null);
+  const [manager, setManager] = useState(false);
+  useEffect(() => { setManager(loadSettings().profile.role === "Project Manager"); }, []);
   const [allRepos, setAllRepos] = useState<SimplifiedRepo[]>([]);
   const [ownedRepos, setOwnedRepos] = useState<SimplifiedRepo[]>([]);
   const [collaboratedRepos, setCollaboratedRepos] = useState<SimplifiedRepo[]>([]);
@@ -150,7 +156,7 @@ function Repositories() {
   // Extract unique languages for filter dropdown
   const languages: string[] = [
     "All",
-    ...Array.from(new Set(allRepos.map((r) => r.language).filter((l): l is string => Boolean(l)))),
+    ...Array.from(new Set(allRepos.map((r) => r.language).filter((l): l is string => Boolean(l)))).sort((a, b) => a.localeCompare(b)),
   ];
 
   // Filtered repositories based on tab, search, and language
@@ -170,11 +176,12 @@ function Repositories() {
         title="Repositories"
         subtitle={
           currentUser
-            ? `Connected as @${currentUser} via GitHub REST API (${allRepos.length} repositories tracked)`
-            : "All GitHub repositories connected to GitInsight AI via GitHub REST API."
+            ? `Connected as @${currentUser} · ${allRepos.length} repositories`
+            : "Browse your GitHub repositories."
         }
         actions={
-          <div className="flex gap-2">
+          <div className="flex flex-wrap gap-2">
+            {manager && <Button onClick={() => setFormRepo("")}>New repository</Button>}
             <Button variant="secondary" onClick={() => setShowTokenInput((v) => !v)}>
               <Key className="h-4 w-4" /> {customToken ? "Update Token" : "Set Token"}
             </Button>
@@ -185,6 +192,7 @@ function Repositories() {
         }
       />
 
+      {formRepo !== null && <RepositoryForm initialRepo={formRepo} close={() => setFormRepo(null)} onCreated={() => { setActiveTab("owned"); setSearchTerm(""); setSelectedLanguage("All"); void fetchRepositories(); }} />}
       {/* Optional Token Configuration Panel */}
       {showTokenInput && (
         <Card className="p-5 mb-6 border-brand/40 bg-brand/5" lift={false}>
@@ -234,6 +242,7 @@ function Repositories() {
         <div className="flex flex-wrap items-center gap-2 p-1.5 bg-card/60 border border-border/80 rounded-2xl w-fit">
           <button
             type="button"
+            aria-pressed={activeTab === "all"}
             onClick={() => setActiveTab("all")}
             className={`px-4 py-2 rounded-xl text-xs font-semibold transition flex items-center gap-2 ${
               activeTab === "all"
@@ -242,7 +251,7 @@ function Repositories() {
             }`}
           >
             <FolderGit2 className="h-3.5 w-3.5" />
-            All Repositories
+            All
             <span
               className={`px-1.5 py-0.5 rounded-full text-[10px] ${activeTab === "all" ? "bg-black/20 text-white" : "bg-muted text-muted-foreground"}`}
             >
@@ -252,6 +261,7 @@ function Repositories() {
 
           <button
             type="button"
+            aria-pressed={activeTab === "owned"}
             onClick={() => setActiveTab("owned")}
             className={`px-4 py-2 rounded-xl text-xs font-semibold transition flex items-center gap-2 ${
               activeTab === "owned"
@@ -260,7 +270,7 @@ function Repositories() {
             }`}
           >
             <UserCheck className="h-3.5 w-3.5" />
-            My Owned Repos
+            Owned
             <span
               className={`px-1.5 py-0.5 rounded-full text-[10px] ${activeTab === "owned" ? "bg-black/20 text-white" : "bg-muted text-muted-foreground"}`}
             >
@@ -270,6 +280,7 @@ function Repositories() {
 
           <button
             type="button"
+            aria-pressed={activeTab === "collaborated"}
             onClick={() => setActiveTab("collaborated")}
             className={`px-4 py-2 rounded-xl text-xs font-semibold transition flex items-center gap-2 ${
               activeTab === "collaborated"
@@ -278,7 +289,7 @@ function Repositories() {
             }`}
           >
             <Users className="h-3.5 w-3.5" />
-            Collaborated Repos
+            Collaborating
             <span
               className={`px-1.5 py-0.5 rounded-full text-[10px] ${activeTab === "collaborated" ? "bg-black/20 text-white" : "bg-muted text-muted-foreground"}`}
             >
@@ -290,7 +301,7 @@ function Repositories() {
         {/* Search & Language Filter Bar */}
         <Card className="p-4" lift={false}>
           <div className="flex flex-wrap gap-3 items-center">
-            <div className="relative flex-1 min-w-[220px]">
+            <div className="relative flex-1 min-w-[min(100%,220px)]">
               <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
               <input
                 value={searchTerm}
@@ -298,21 +309,23 @@ function Repositories() {
                   setSearchTerm(e.target.value);
                   window.dispatchEvent(new CustomEvent("gitinsight-repository-search", { detail: e.target.value }));
                 }}
-                placeholder="Filter repositories by name, owner, or description…"
+                aria-label="Filter repositories"
+                placeholder="Search by name, owner, or description"
                 className="w-full h-10 pl-9 pr-3 rounded-lg bg-background border border-border text-sm focus:outline-none focus:ring-2 focus:ring-brand/40"
               />
             </div>
-            <select
-              value={selectedLanguage}
-              onChange={(e) => setSelectedLanguage(e.target.value)}
-              className="h-10 px-3 rounded-lg bg-background border border-border text-sm focus:outline-none focus:ring-2 focus:ring-brand/40"
-            >
-              {languages.map((lang) => (
-                <option key={lang} value={lang}>
-                  {lang === "All" ? "All languages" : lang}
-                </option>
-              ))}
-            </select>
+            <Select value={selectedLanguage} onValueChange={setSelectedLanguage}>
+              <SelectTrigger aria-label="Filter by language" className="h-10 w-full sm:w-48 shrink-0 rounded-lg border-border bg-background focus:ring-brand/50 data-[state=open]:border-brand">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent align="end" collisionPadding={12} className="max-h-72 rounded-xl border-border shadow-xl data-[state=open]:animate-none data-[state=closed]:animate-none">
+                {languages.map((lang) => (
+                  <SelectItem key={lang} value={lang} className="cursor-pointer rounded-lg py-2 pl-3 text-sm focus:bg-muted data-[state=checked]:bg-brand/10 data-[state=checked]:font-medium [&_svg]:text-brand">
+                    {lang === "All" ? "All languages" : lang}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
           </div>
         </Card>
       </div>
@@ -391,7 +404,7 @@ function Repositories() {
               className="p-5 h-full flex flex-col justify-between hover:border-brand/50 transition"
             >
               <div>
-                <div className="flex items-start justify-between gap-3 mb-2">
+                <div className="flex flex-wrap items-start justify-between gap-2 mb-2">
                   <div className="flex items-center gap-2 min-w-0">
                     {r.owner?.avatar_url && (
                       <img
@@ -408,7 +421,7 @@ function Repositories() {
                         href={r.html_url}
                         target="_blank"
                         rel="noopener noreferrer"
-                        className="font-semibold text-base truncate text-foreground hover:text-brand transition inline-flex items-center gap-1 group"
+                        className="max-w-full font-semibold text-base truncate text-foreground hover:text-brand transition inline-flex items-center gap-1 group"
                       >
                         <span className="truncate">{r.name}</span>
                         <ExternalLink className="h-3.5 w-3.5 opacity-0 group-hover:opacity-100 transition shrink-0" />
@@ -416,7 +429,7 @@ function Repositories() {
                     </div>
                   </div>
 
-                  <div className="flex items-center gap-1.5 shrink-0 flex-wrap justify-end">
+                  <div className="flex items-center gap-1.5 flex-wrap">
                     {r.is_collaborator && (
                       <Badge tone="brand" className="text-[10px]">
                         Collaborator
@@ -437,8 +450,7 @@ function Repositories() {
                 <div className="flex items-center justify-between text-xs text-muted-foreground">
                   <div className="flex items-center gap-3">
                     <span className="flex items-center gap-1 font-medium text-foreground">
-                      <span className="h-2 w-2 rounded-full bg-brand" />
-                      {r.language || "Unknown"}
+                      {r.language || "—"}
                     </span>
                     <span className="flex items-center gap-1">
                       <Star className="h-3.5 w-3.5 text-amber-500" />
@@ -456,6 +468,7 @@ function Repositories() {
                   <span className="text-[11px] text-muted-foreground">
                     Branch: <code className="text-foreground font-medium">{r.default_branch}</code>
                   </span>
+                  {manager && r.is_owner && <button className="text-xs font-medium text-brand hover:underline" onClick={() => setFormRepo(r.owner.login + "/" + r.name)}>Invite collaborator</button>}
                   <Link
                     to="/repositories/$id"
                     params={{ id: r.name }}

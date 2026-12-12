@@ -544,3 +544,34 @@
 
 
 
+
+/* Keep native single-choice menus consistent with the current theme. */
+.dark select { color-scheme: dark; }
+select:not([multiple]):enabled { cursor: pointer; }
+@supports (appearance: base-select) {
+  select:not([multiple]):not([size]),
+  select:not([multiple]):not([size])::picker(select) {
+    appearance: base-select;
+  }
+  select::picker(select) {
+    background: var(--popover);
+    color: var(--popover-foreground);
+    border: 1px solid var(--border);
+    border-radius: 0.75rem;
+    padding: 0.25rem;
+    margin-block: 0.25rem;
+    max-height: min(18rem, 45dvh);
+    box-shadow: 0 8px 24px rgb(0 0 0 / 18%);
+  }
+  select::picker-icon { opacity: 0.65; }
+  select:open { border-color: var(--brand); }
+  select option {
+    border-radius: 0.5rem;
+    padding: 0.5rem 0.75rem;
+    cursor: pointer;
+    font-size: 0.875rem;
+  }
+  select option:checked { background: color-mix(in srgb, var(--brand) 12%, transparent); }
+  select option:is(:hover, :focus-visible) { background: var(--muted); }
+  select option::checkmark { order: 1; margin-left: auto; color: var(--brand); }
+}

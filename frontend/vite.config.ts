@@ -1,4 +1,6 @@
 import { defineConfig, type ConfigEnv, type PluginOption } from "vite";
+import { fork } from "node:child_process";
+import { resolve } from "node:path";
 import react from "@vitejs/plugin-react";
 import tailwindcss from "@tailwindcss/vite";
 import tsConfigPaths from "vite-tsconfig-paths";
@@ -6,6 +8,34 @@ import { tanstackStart } from "@tanstack/react-start/plugin/vite";
 
 export default defineConfig(async ({ command }: ConfigEnv) => {
   const plugins: PluginOption[] = [
+    {
+      name: "gitinsight-local-api",
+      apply: "serve",
+      async configureServer(server) {
+        if (process.env.VITE_API_URL || server.config.server.middlewareMode) return;
+        const healthy = await fetch("http://localhost:3001/api/health", {
+          signal: AbortSignal.timeout(2500),
+        }).then(r => r.ok).catch(() => false);
+        if (healthy) return;
+        const proxy = server.config.server.proxy?.["/api"];
+        if (!proxy || typeof proxy === "string") return;
+        const child = fork("src/app.ts", [], {
+          cwd: resolve(server.config.root, "../backend"),
+          execArgv: ["--import", "tsx"],
+          env: { ...process.env, GITINSIGHT_VITE_CHILD: "1" },
+          windowsHide: true,
+        });
+        server.httpServer?.once("close", () => child.kill());
+        await new Promise<void>((done) => {
+          child.once("message", port => {
+            if (typeof port === "number") proxy.target = `http://127.0.0.1:${port}`;
+            done();
+          });
+          child.once("exit", () => done());
+          child.once("error", () => done());
+        });
+      },
+    },
     tsConfigPaths({ projects: ["./tsconfig.json"] }),
     tailwindcss(),
     tanstackStart({

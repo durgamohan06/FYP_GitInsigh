@@ -16,3 +16,7 @@ export const reposRoutes = Router();
 reposRoutes.get("/", handleGetRepos);
 reposRoutes.get("/insights", handleGetRepoInsights);
 reposRoutes.get("/detail", handleGetRepoDetail);
+import { createRepository, inviteCollaborator } from "../services/repo-management.js";
+
+reposRoutes.post("/", createRepository);
+reposRoutes.put("/:owner/:repo/collaborators", inviteCollaborator);
