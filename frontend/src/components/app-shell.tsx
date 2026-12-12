@@ -253,7 +253,7 @@ export function AppShell({ children, dashboard = false }: { children: ReactNode;
               GitInsight
               <span className="px-1.5 py-0.2 rounded text-[9px] font-mono uppercase bg-orange-500/10 text-orange-600 dark:text-orange-400 border border-orange-500/25">AI</span>
             </div>
-            <div className="text-[10px] font-mono text-zinc-500 truncate">Telemetry & Intelligence</div>
+            <div className="text-[10px] font-mono text-zinc-500 truncate">GitHub analytics</div>
           </div>
           <button
             className="ml-auto text-zinc-500 hover:text-zinc-950 dark:text-zinc-400 dark:hover:text-white p-1 rounded-md hover:bg-zinc-100 dark:hover:bg-white/[0.06] transition cursor-pointer"
@@ -307,7 +307,7 @@ export function AppShell({ children, dashboard = false }: { children: ReactNode;
           </div>
           <div className="min-w-0 flex-1">
             <div className="truncate text-xs font-medium text-zinc-900 dark:text-zinc-200">{user?.name || user?.login || "Engineer"}</div>
-            <div className="truncate text-[10px] font-mono text-zinc-500">Pro Telemetry</div>
+            <div className="truncate text-[10px] font-mono text-zinc-500">{user?.name && user.name !== user.login ? `@${user.login}` : "GitHub"}</div>
           </div>
           <button
             onClick={handleLogout}
@@ -351,11 +351,7 @@ export function AppShell({ children, dashboard = false }: { children: ReactNode;
                 <ChevronDown className="h-3.5 w-3.5 text-zinc-400 dark:text-zinc-500 shrink-0" />
               </Link>
 
-              {/* Live Telemetry Pill */}
-              <div className="hidden xl:flex items-center gap-2 h-9 px-3 rounded-lg bg-emerald-500/10 border border-emerald-500/20 text-[11px] font-mono text-emerald-600 dark:text-emerald-400 shrink-0">
-                <span className="h-1.5 w-1.5 rounded-full bg-emerald-500 dark:bg-emerald-400 animate-pulse" />
-                <span>Telemetry: Active</span>
-              </div>
+
             </div>
 
             {/* Right Group: Search + Notifications + Theme Toggle + User Avatar (Flush with right edge) */}
@@ -364,7 +360,7 @@ export function AppShell({ children, dashboard = false }: { children: ReactNode;
               <div className="relative w-40 sm:w-60 md:w-72 lg:w-80">
                 <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-zinc-400 dark:text-zinc-500 pointer-events-none" />
                 <input
-                  placeholder="Search telemetry, repos, PRs… (⌘K)"
+                  aria-label="Search GitHub" placeholder="Search GitHub…"
                   value={search}
                   onChange={(event) => {
                     const value = event.target.value;
@@ -382,9 +378,7 @@ export function AppShell({ children, dashboard = false }: { children: ReactNode;
                   }}
                   className="w-full h-9 pl-9 pr-12 rounded-lg bg-zinc-100/70 dark:bg-white/[0.03] border border-zinc-200 dark:border-white/[0.08] text-xs text-zinc-900 dark:text-zinc-200 placeholder:text-zinc-500 focus:outline-none focus:ring-1 focus:ring-orange-500/50 focus:border-orange-500/40 transition"
                 />
-                <div className="absolute right-2.5 top-1/2 -translate-y-1/2 pointer-events-none">
-                  <kbd className="hidden sm:inline-block px-1.5 py-0.5 text-[10px] font-mono rounded bg-zinc-200/70 dark:bg-white/[0.06] border border-zinc-300/80 dark:border-white/[0.1] text-zinc-600 dark:text-zinc-400">⌘K</kbd>
-                </div>
+
                 {search && (
                   <button
                     type="button"
@@ -402,12 +396,12 @@ export function AppShell({ children, dashboard = false }: { children: ReactNode;
                 {/* Search Dropdown Results */}
                 {searchOpen && search.trim().length >= 1 && (
                   <div className="absolute right-0 top-11 z-50 w-80 sm:w-96 max-h-96 overflow-y-auto rounded-xl border border-zinc-200 dark:border-white/[0.1] bg-card dark:bg-[#0c0c10] p-2 shadow-2xl backdrop-blur-2xl">
-                    {searching && <div className="px-3 py-4 text-center text-xs text-zinc-500 dark:text-zinc-400 font-mono">Searching telemetry stream...</div>}
+                    {searching && <div className="px-3 py-4 text-center text-xs text-zinc-500 dark:text-zinc-400 font-mono">Searching…</div>}
                     {searchError && <div className="px-3 py-4 text-center text-xs text-rose-500 dark:text-rose-400 font-mono">{searchError}</div>}
                     <SearchGroup label="Repositories" results={searchResults.repositories} />
                     <SearchGroup label="GitInsight features" results={searchResults.issues} />
                     {!searching && !searchError && !searchResults.repositories.length && !searchResults.issues.length && !searchResults.users.length && (
-                      <div className="px-3 py-6 text-center text-xs text-zinc-500 font-mono">No matching telemetry or repositories found.</div>
+                      <div className="px-3 py-6 text-center text-xs text-zinc-500 font-mono">No results found.</div>
                     )}
                   </div>
                 )}

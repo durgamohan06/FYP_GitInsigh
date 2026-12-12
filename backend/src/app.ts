@@ -56,7 +56,13 @@ app.use(errorHandler);
 
 // ── Start ─────────────────────────────────────────────────────────────────────
 
-app.listen(PORT, () => {
+const viteChild = process.env.GITINSIGHT_VITE_CHILD === "1" && !!process.send;
+const server = app.listen(viteChild ? 0 : PORT, viteChild ? "127.0.0.1" : "::", () => {
+  if (viteChild) {
+    const address = server.address();
+    if (address && typeof address !== "string") process.send?.(address.port);
+    return;
+  }
   console.log(`\n🚀 GitInsight AI Backend running at http://localhost:${PORT}`);
   console.log(`   Health check: http://localhost:${PORT}/api/health\n`);
 });
